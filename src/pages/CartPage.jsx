@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom'
 import formatPrice from '../utils/formatPrice'
 import { useCart } from '../context/CartStore'
+import Seo from '../components/Seo'
 
 export default function CartPage() {
   const { cart, total, changeQuantity, removeFromCart, clearCart } = useCart()
 
   return (
     <section className="cart-section wrap">
+      <Seo title="Tu carrito" description="Revisá los productos de tu pedido en Ferretería El 10." />
       <p className="eyebrow">FERRETERÍA EL10 · TU PEDIDO</p>
       <h1>Tu carrito<span>.</span></h1>
       {!cart.length ? (

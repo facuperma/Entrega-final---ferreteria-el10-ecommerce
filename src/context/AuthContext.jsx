@@ -1,55 +1,73 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AuthContext } from './AuthStore'
-const USERS_KEY = 'ferreteria-el10-users'
-const SESSION_KEY = 'ferreteria-el10-session'
-
-// Cuentas de demostración: se guardan en el navegador, sin servidor ni cifrado.
-function readStored(key, fallback) {
-  try {
-    return JSON.parse(localStorage.getItem(key)) ?? fallback
-  } catch {
-    return fallback
-  }
-}
-
-function normalizeEmail(email) {
-  return email.trim().toLowerCase()
-}
+import { firebaseConfigured, getFirebaseAuth } from '../firebase'
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => readStored(SESSION_KEY, null))
+  const [user, setUser] = useState(null)
+  const [loading, setLoading] = useState(firebaseConfigured)
+  const [authError, setAuthError] = useState('')
 
-  function startSession(account) {
-    const sessionUser = { name: account.name, email: account.email }
-    localStorage.setItem(SESSION_KEY, JSON.stringify(sessionUser))
-    setUser(sessionUser)
-  }
+  useEffect(() => {
+    if (!firebaseConfigured) return undefined
+    let isCurrent = true
+    let unsubscribe
 
-  function register({ name, email, password }) {
-    const users = readStored(USERS_KEY, [])
-    const cleanEmail = normalizeEmail(email)
-    if (users.some((account) => account.email === cleanEmail)) {
-      throw new Error('Ya existe una cuenta con ese email.')
+    getFirebaseAuth()
+      .then((auth) => {
+        if (!isCurrent || !auth) return
+        return import('firebase/auth').then(({ onAuthStateChanged }) => {
+          unsubscribe = onAuthStateChanged(
+            auth,
+            (currentUser) => {
+              setUser(currentUser)
+              setLoading(false)
+              setAuthError('')
+            },
+            (error) => {
+              setAuthError(`No se pudo verificar la sesión. ${error.message}`)
+              setLoading(false)
+            },
+          )
+        })
+      })
+      .catch((error) => {
+        if (!isCurrent) return
+        setAuthError(`No se pudo iniciar Firebase Authentication. ${error.message}`)
+        setLoading(false)
+      })
+
+    return () => {
+      isCurrent = false
+      unsubscribe?.()
     }
-    const account = { name: name.trim(), email: cleanEmail, password }
-    localStorage.setItem(USERS_KEY, JSON.stringify([...users, account]))
-    startSession(account)
+  }, [])
+
+  async function register({ name, email, password }) {
+    const auth = await getFirebaseAuth()
+    if (!auth) throw new Error('La autenticación no está configurada. Revisá las variables VITE_FIREBASE_* del archivo .env.')
+    const { createUserWithEmailAndPassword, updateProfile } = await import('firebase/auth')
+    const credential = await createUserWithEmailAndPassword(auth, email.trim(), password)
+    await updateProfile(credential.user, { displayName: name.trim() })
+    setUser(credential.user)
   }
 
-  function login({ email, password }) {
-    const account = readStored(USERS_KEY, []).find(
-      (entry) => entry.email === normalizeEmail(email) && entry.password === password,
-    )
-    if (!account) throw new Error('Email o contraseña incorrectos.')
-    startSession(account)
+  async function login({ email, password }) {
+    const auth = await getFirebaseAuth()
+    if (!auth) throw new Error('La autenticación no está configurada. Revisá las variables VITE_FIREBASE_* del archivo .env.')
+    const { signInWithEmailAndPassword } = await import('firebase/auth')
+    const credential = await signInWithEmailAndPassword(auth, email.trim(), password)
+    setUser(credential.user)
   }
 
-  function logout() {
-    localStorage.removeItem(SESSION_KEY)
+  async function logout() {
+    const auth = await getFirebaseAuth()
+    if (!auth) throw new Error('La autenticación no está configurada. Revisá las variables VITE_FIREBASE_* del archivo .env.')
+    const { signOut } = await import('firebase/auth')
+    await signOut(auth)
     setUser(null)
   }
 
-  const value = { user, register, login, logout }
+  const value = { user, loading, authError, register, login, logout }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import formatPrice from '../utils/formatPrice'
 import { useCart } from '../context/CartStore'
+import Seo from '../components/Seo'
+import { getProducts } from '../services/products'
 
 export default function ProductDetail() {
   const { id } = useParams()
@@ -13,15 +15,11 @@ export default function ProductDetail() {
 
   useEffect(() => {
     let isCurrent = true
-    fetch('/productos.json')
-      .then((response) => {
-        if (!response.ok) throw new Error('No se pudo cargar el producto.')
-        return response.json()
-      })
+    getProducts()
       .then((products) => {
         if (isCurrent) setProduct(products.find((item) => String(item.id) === id) || null)
       })
-      .catch(() => { if (isCurrent) setError('No pudimos cargar este producto.') })
+      .catch((loadError) => { if (isCurrent) setError(`No pudimos cargar este producto. ${loadError.message}`) })
       .finally(() => { if (isCurrent) setLoading(false) })
     return () => { isCurrent = false }
   }, [id])
@@ -37,6 +35,7 @@ export default function ProductDetail() {
 
   return (
     <section className="detail-section wrap">
+      <Seo title={product.name} description={product.description} />
       <Link className="back-link" to="/">← Volver al catálogo</Link>
       <div className="detail-layout">
         <div className={`detail-art art-${product.tone}`}><span className="detail-emoji" aria-hidden="true">{product.emoji}</span><span className="art-caption">FERRETERÍA EL10 · {product.categoryLabel.toUpperCase()}</span></div>

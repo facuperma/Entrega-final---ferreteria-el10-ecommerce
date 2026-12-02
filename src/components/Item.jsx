@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { FaArrowRight } from 'react-icons/fa6'
 import formatPrice from '../utils/formatPrice'
 
 export default function Item({ product }) {
@@ -13,7 +14,7 @@ export default function Item({ product }) {
         <div><p className="product-category">{product.categoryLabel}</p><h3><Link to={`/producto/${product.id}`}>{product.name}</Link></h3></div>
         <span className="product-price">{formatPrice(product.price)}</span>
       </div>
-      <Link className="quick-link" to={`/producto/${product.id}`}>Ver producto <span aria-hidden="true">↗</span></Link>
+      <Link className="quick-link" to={`/producto/${product.id}`}>Ver producto <FaArrowRight aria-hidden="true" /></Link>
     </article>
   )
 }
