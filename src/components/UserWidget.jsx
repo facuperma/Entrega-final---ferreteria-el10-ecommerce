@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../context/AuthStore'
+import { getGreetingName } from '../utils/getGreetingName'
 
 export default function UserWidget() {
   const { user, logout } = useAuth()
@@ -15,9 +16,11 @@ export default function UserWidget() {
   }
 
   if (user) {
+    const firstName = getGreetingName(user.displayName)
+
     return (
       <div className="user-widget">
-        <NavLink to="/perfil" className="user-greeting">Hola, <strong>{user.displayName || user.email}</strong></NavLink>
+        <NavLink to="/perfil" className="user-greeting">Hola, <strong>{firstName}</strong></NavLink>
         <NavLink to="/admin">Administrar</NavLink>
         <button type="button" onClick={handleLogout}>Salir</button>
         {logoutError && <span className="logout-error" role="alert">{logoutError}</span>}

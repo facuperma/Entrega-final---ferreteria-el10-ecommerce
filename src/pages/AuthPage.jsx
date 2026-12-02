@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthStore'
 import Seo from '../components/Seo'
+import { getGreetingName } from '../utils/getGreetingName'
 
 const emptyForm = { name: '', email: '', password: '', confirm: '' }
 
@@ -46,12 +47,14 @@ export default function AuthPage({ mode }) {
   }
 
   if (user) {
+    const firstName = getGreetingName(user.displayName)
+
     return (
       <section className="auth-section wrap">
         <Seo title="Mi cuenta" description="Tu cuenta de cliente de Ferretería El 10." />
         <div className="auth-card">
           <p className="eyebrow">FERRETERÍA EL10 · MI CUENTA</p>
-          <h1>Hola, {user.displayName || user.email}<span>.</span></h1>
+          <h1>Hola, {firstName}<span>.</span></h1>
           <p className="auth-lead">Ya iniciaste sesión con {user.email}.</p>
           {error && <p className="auth-error" role="alert">{error}</p>}
           {authError && <p className="auth-error" role="alert">{authError}</p>}
